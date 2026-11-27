@@ -90,8 +90,9 @@ export default function App() {
   const Komponent = trin === "pris" ? null : KOMPONENT[trin];
   const titel = trin === "pris" ? "Kurv" : TRIN[idx].titel;
 
+  const kurvKlar = foersteMangler(s) === "daekninger" && s.naaet >= ALLE.indexOf("pris");
   return (
-    <Side>
+    <Side kurvAntal={kurvKlar ? 1 : 0} onKurv={() => gaaTil(kurvKlar ? "pris" : tilladt("pris", s))}>
       <div className="mx-auto grid max-w-[77.5rem] gap-6 px-4 py-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:py-10">
         <div ref={kortRef} className="flex flex-col rounded-kort bg-white p-6 sm:p-10 lg:min-h-[38rem]">
           <MobilFremdrift nr={Math.min(idx + 1, TRIN.length)} antal={TRIN.length} titel={titel} />
@@ -110,7 +111,7 @@ export default function App() {
           )}
         </div>
         <div className="hidden lg:block">
-          <div className="sticky top-28">
+          <div className="sticky top-44">
             <Sidebar trin={sidebarTrin} onVaelg={(k) => gaaTil(k as TrinKey)} prisTekst={prisTekst} />
           </div>
         </div>

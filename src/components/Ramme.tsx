@@ -1,31 +1,184 @@
-import type { ReactNode } from "react";
-import { Check, Phone } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Phone, ShoppingBag, X } from "lucide-react";
 import helleLogo from "@/assets/helle-logo-blomme.svg";
+import helleLockupPink from "@/assets/helle-lockup-pink.svg";
 import { cx } from "./ui";
 
 export const HELLE = "https://www.helleforsikring.dk";
 export const BIL_IKON = `${HELLE}/brand/shared/ikoner-3d/bil.webp`;
+const TELEFON = "70 80 74 60";
+const EMAIL = "info@helleforsikring.dk";
+const FOKUS = "outline-none focus-visible:shadow-fokus";
 
-export function Side({ children }: { children: ReactNode }) {
+// Links aflæst fra helleforsikring.dk (nov. 2026)
+const FORSIKRINGER: [string, string][] = [
+  ["Indboforsikring", "/forsikring/indbo"],
+  ["Ulykkesforsikring", "/forsikring/ulykke"],
+  ["Huslejeforsikring", "/forsikring/husleje"],
+  ["Ejerudgift-Vedligeholdelsesforsikring", "/forsikring/ejerudgift"],
+  ["Ejerskifteforsikring", "/forsikring/ejerskifte"],
+  ["Udvidet Garanti til Bil", "/forsikring/garanti-bil"],
+];
+const NAV: [string, string][] = [
+  ["Kontakt", "/kontakt"],
+  ["Anmeld skade", "/anmeld-skade"],
+  ["Om Helle", "/om-helle"],
+  ["For partner", "/bliv-partner"],
+];
+const FOOTER: { titel: string; links: [string, string][] }[] = [
+  { titel: "Forsikringer", links: [...FORSIKRINGER, ["Alle forsikringer", "/forsikring"]] },
+  { titel: "Hjælp", links: [["Anmeld skade", "/anmeld-skade"], ["Mit Helle", "/mit-helle"], ["Hjælp og kontakt", "/kontakt"], ["Spørgsmål og svar", "/kontakt#spoergsmaal-og-svar"], ["Klager", "/kontakt#klager"]] },
+  { titel: "Helle", links: [["Om Helle", "/om-helle"], ["Bliv partner", "/bliv-partner"]] },
+  { titel: "Dokumenter", links: [["Betingelser og vilkår", "/betingelser-og-vilkaar"], ["Persondatapolitik", "/persondatapolitik"], ["Cookies", "/cookies"], ["Cookie-indstillinger", "/cookies"]] },
+];
+
+function useLuk(ref: React.RefObject<HTMLElement>, aaben: boolean, luk: () => void) {
+  useEffect(() => {
+    if (!aaben) return;
+    const klik = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) luk(); };
+    const tast = (e: KeyboardEvent) => { if (e.key === "Escape") luk(); };
+    document.addEventListener("mousedown", klik);
+    document.addEventListener("keydown", tast);
+    return () => { document.removeEventListener("mousedown", klik); document.removeEventListener("keydown", tast); };
+  }, [ref, aaben, luk]);
+}
+
+function Header({ kurvAntal, onKurv }: { kurvAntal: number; onKurv: () => void }) {
+  const [mega, setMega] = useState(false);
+  const [mobil, setMobil] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useLuk(ref, mega, () => setMega(false));
+  return (
+    <header className="sticky top-0 z-30">
+      <div className="bg-blomme px-4 py-2 text-center text-[15px] text-white">
+        LEA hedder nu Helle.{" "}
+        <a href={`${HELLE}/lea-hedder-nu-helle`} className="ml-1 inline-flex items-center gap-1 font-semibold text-pink underline-offset-4 hover:underline">
+          Læs mere <ArrowRight className="h-3.5 w-3.5" />
+        </a>
+      </div>
+      <div className="px-4 pt-4 xl:px-8">
+        <div ref={ref} className="relative mx-auto w-full max-w-[86rem] rounded-[22px] bg-white px-5 py-3 shadow-[0_.5rem_2rem_0_rgba(50,17,52,.08)] md:px-10 md:py-0">
+          <div className="flex items-center gap-6 md:h-[76px]">
+            <a href={HELLE} className={`shrink-0 rounded-xl ${FOKUS}`} aria-label="Helle — forside">
+              <img src={helleLogo} alt="Helle" className="h-8 w-auto md:h-[42px]" />
+            </a>
+            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-8 lg:flex" aria-label="Hovedmenu">
+              <button type="button" onClick={() => setMega(!mega)} aria-expanded={mega}
+                className={cx("inline-flex h-11 items-center gap-1 rounded-xl px-1 text-[17px] text-blomme underline-offset-[6px] hover:underline", mega && "underline", FOKUS)}>
+                Forsikringer <ChevronDown className={cx("h-4 w-4 transition-transform", mega && "rotate-180")} />
+              </button>
+              {NAV.map(([t, h]) => (
+                <a key={h} href={`${HELLE}${h}`} className={`inline-flex h-11 items-center rounded-xl px-1 text-[17px] text-blomme underline-offset-[6px] hover:underline ${FOKUS}`}>{t}</a>
+              ))}
+            </nav>
+            <div className="ml-auto flex shrink-0 items-center gap-3 md:gap-5">
+              <a href={`${HELLE}/mit-helle`}
+                className={`hidden h-[46px] items-center justify-center rounded-full px-6 text-base font-medium text-blomme ring-2 ring-inset ring-pink transition hover:bg-lavendel md:inline-flex ${FOKUS}`}>
+                Mit Helle
+              </a>
+              <button type="button" onClick={onKurv} aria-label={`Kurv${kurvAntal ? `, ${kurvAntal} vare` : ", tom"}`}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full bg-lavendel text-blomme transition hover:opacity-80 ${FOKUS}`}>
+                <ShoppingBag className="h-[18px] w-[18px]" />
+                {kurvAntal > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blomme px-1 text-[10px] font-semibold text-white">{kurvAntal}</span>
+                )}
+              </button>
+              <button type="button" aria-label="Menu" aria-expanded={mobil} onClick={() => setMobil(!mobil)}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-blomme lg:hidden">
+                {mobil ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
+            </div>
+          </div>
+
+          {mega && (
+            <div className="absolute left-0 right-0 top-full z-40 mt-3 hidden gap-6 rounded-[1.5rem] bg-white p-6 shadow-[0_1rem_2.5rem_0_rgba(50,17,52,.14)] lg:grid lg:grid-cols-[1fr_18rem]">
+              <div>
+                <p className="mb-4 text-[13px] font-medium uppercase tracking-[0.06em] text-blomme-daempet">Forsikringer</p>
+                <ul className="grid grid-cols-2 gap-3">
+                  {FORSIKRINGER.map(([t, h]) => (
+                    <li key={h}>
+                      <a href={`${HELLE}${h}`} className={`flex items-center justify-between rounded-[0.875rem] bg-creme px-6 py-4 text-base text-blomme transition hover:bg-lavendel ${FOKUS}`}>
+                        {t} <ChevronRight className="h-4 w-4 shrink-0" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <a href={`${HELLE}/forsikring`} className={`mt-5 inline-flex items-center gap-2 rounded-lg text-[15px] text-blomme underline-offset-4 hover:underline ${FOKUS}`}>
+                  Alle forsikringer <ArrowRight className="h-4 w-4" />
+                </a>
+              </div>
+              <div className="flex flex-col gap-3 rounded-[1.25rem] bg-lavendel p-6">
+                <p className="text-[1.375rem] font-semibold leading-7">Brug for hjælp?</p>
+                <p className="text-[15px] leading-[1.375rem] text-blomme-daempet">Ring til os, så hjælper vi dig med at finde den rette forsikring.</p>
+                <a href="tel:+4570807460" className={`inline-flex items-center gap-2 rounded-lg text-[15px] font-medium text-blomme hover:underline ${FOKUS}`}>
+                  <Phone className="h-4 w-4" /> Ring {TELEFON}
+                </a>
+              </div>
+            </div>
+          )}
+
+          {mobil && (
+            <nav className="mt-4 flex flex-col gap-3 border-t border-linje pt-4 lg:hidden" aria-label="Mobilmenu">
+              <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-blomme-daempet">Forsikringer</p>
+              {FORSIKRINGER.map(([t, h]) => <a key={h} href={`${HELLE}${h}`} className="text-base text-blomme">{t}</a>)}
+              <div className="my-1 border-t border-linje" />
+              {NAV.map(([t, h]) => <a key={h} href={`${HELLE}${h}`} className="text-base text-blomme">{t}</a>)}
+              <a href={`${HELLE}/mit-helle`} className="text-base font-medium text-blomme">Mit Helle</a>
+            </nav>
+          )}
+        </div>
+      </div>
+      {mega && <div className="fixed inset-0 -z-10 bg-blomme/25" aria-hidden="true" />}
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="bg-blomme py-16 text-white md:py-20">
+      <div className="mx-auto w-full max-w-[77.5rem] px-5 md:px-10 xl:px-0">
+        <div className="grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-10">
+          <div>
+            <a href={HELLE} aria-label="Helle — forside"><img src={helleLockupPink} alt="Helle forsikring" className="h-[90px] w-auto" /></a>
+            <p className="mt-6 max-w-[300px] text-[15px] leading-[1.375rem] text-white/85">
+              Helle er forsikringsformidler. Vi formidler forsikringer fra de forsikringsselskaber, vi samarbejder med, og gør det nemt at finde, forstå og købe den rette.
+            </p>
+            <div className="mt-6 flex gap-4 text-[15px]">
+              <a href="https://www.instagram.com/helleforsikring" className="text-pink underline underline-offset-4 hover:no-underline">Instagram</a>
+              <a href="https://www.linkedin.com/company/lea-forsikring/posts/?feedView=all" className="text-pink underline underline-offset-4 hover:no-underline">LinkedIn</a>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-14 gap-y-10">
+            {FOOTER.map((kol) => (
+              <div key={kol.titel}>
+                <h2 className="mb-4 text-[13px] font-medium uppercase tracking-[0.06em] text-pink">{kol.titel}</h2>
+                <ul className="space-y-3 text-[15px] leading-[1.375rem]">
+                  {kol.links.map(([t, h]) => (
+                    <li key={t}><a href={`${HELLE}${h}`} className="hover:underline underline-offset-4">{t}</a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-16 border-t border-white pt-16 text-[15px] leading-[1.375rem] text-white/75">
+          <p>Helle Forsikringsformidling A/S · Strandgade 12, 1401 København K · CVR 45418669 · Forsikringsformidler registreret hos Finanstilsynet, FT-nr. 48105</p>
+          <p>
+            <a href="tel:+4570807460" className="hover:text-white">{TELEFON}</a>{" · "}
+            <a href={`mailto:${EMAIL}`} className="hover:text-white">{EMAIL}</a>{" · "}© Helle Forsikringsformidling A/S
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function Side({ children, kurvAntal, onKurv }: { children: ReactNode; kurvAntal: number; onKurv: () => void }) {
   return (
     <div className="flex min-h-screen flex-col bg-creme font-sans text-brod text-blomme">
-      <div className="bg-blomme px-4 py-2 text-center text-[15px] text-white">
-        Skabelon til udvikling · <span className="text-pink">priser er foreløbige og ikke bindende</span>
-      </div>
-      <header className="sticky top-0 z-30 bg-white shadow-[0_.5rem_2rem_0_rgba(50,17,52,.06)]">
-        <div className="mx-auto flex h-16 max-w-[86rem] items-center justify-between px-5 md:h-20 md:px-10">
-          <a href={HELLE} className="rounded-lg outline-none focus-visible:shadow-fokus" aria-label="Helle — forside">
-            <img src={helleLogo} alt="Helle" className="h-8 w-auto md:h-10" />
-          </a>
-          <a href={`${HELLE}/kontakt`} className="inline-flex items-center gap-2 rounded-lg text-knap text-blomme outline-none hover:underline underline-offset-4 focus-visible:shadow-fokus">
-            <Phone className="h-4 w-4" /> Kontakt
-          </a>
-        </div>
-      </header>
+      <Header kurvAntal={kurvAntal} onKurv={onKurv} />
       <main className="flex-1">{children}</main>
-      <footer className="bg-blomme px-5 py-8 text-center text-[15px] text-white/75">
-        © Helle Forsikringsformidling A/S · Helle er forsikringsformidler
-      </footer>
+      <Footer />
     </div>
   );
 }
