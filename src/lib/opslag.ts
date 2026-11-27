@@ -1,3 +1,5 @@
+import { POSTNUMRE } from "./postnumre";
+
 /**
  * Eksterne opslag.
  *
@@ -83,8 +85,9 @@ export function aargang(b: Pick<BilOpslag, "model_year" | "first_registration">)
   return all?.[all.length - 1];
 }
 
-/** Bynavn fra Danmarks Adresseregister (DAWA) — offentligt og uden nøgle. */
+/** Bynavn: først fra den indbyggede liste, ellers fra Danmarks Adresseregister (DAWA). */
 export async function bynavn(postnr: string): Promise<string | null> {
+  if (POSTNUMRE[postnr]) return POSTNUMRE[postnr];
   try {
     const r = await fetch(`https://api.dataforsyningen.dk/postnumre/${postnr}`);
     if (!r.ok) return null;

@@ -10,7 +10,7 @@ export function Pris({ s, gaaTil, nulstil }: { s: Svar; gaaTil: (t: TrinKey) => 
   const valgte = pris.linjer.filter((l) => l.valgt);
   return (
     <>
-      <Overskrift titel="Din pris" tekst={`Bilforsikring til ${[s.bil?.make, s.bil?.model].filter(Boolean).join(" ")}${s.bil?.registration_number ? ` (${s.bil.registration_number})` : ""}.`} />
+      <Overskrift titel="Din kurv" tekst={`Bilforsikring til ${[s.bil?.make, s.bil?.model].filter(Boolean).join(" ")}${s.bil?.registration_number ? ` (${s.bil.registration_number})` : ""}.`} />
 
       <div className="rounded-kort bg-lavendel p-6 sm:p-8">
         <p className="text-[15px] text-blomme-daempet">Pris pr. måned</p>

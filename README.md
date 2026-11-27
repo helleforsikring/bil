@@ -13,13 +13,13 @@ Hvert trin har sin egen URL via `?trin=…`, så browserens tilbage-knap virker.
 |---|---|---|---|
 | 1 | `bil` | Nummerplade → opslag i Motorregistret. "Kender du ikke nummerpladen?" giver manuel indtastning (mærke, model, årgang, drivkraft, nuværende selskab) | Bil fundet, eller alle manuelle felter udfyldt; drivkraft skal være kendt |
 | 2 | `vaerdi` | Dagsværdi, nypris, HK, totalvægt – forudfyldt fra opslag/estimat | Alle > 0; HK 30–2.000 |
-| 3 | `dig` | Alder, postnummer (bynavn fra DAWA) | Alder 18–100; postnr 1000–9999 |
+| 3 | `dig` | Alder, postnummer (bynavn fra indbygget liste `src/lib/postnumre.ts`, ellers DAWA) | Alder 18–100; postnr 1000–9999 |
 | 4 | `skader` | År med egen bilforsikring (0–over 4), antal skader seneste 3 år | **3+ skader afvises** online; over 4 år og 0 skader giver Elite-bilist |
 | 5 | `koersel` | Årlig kørsel (5 trin), selvrisiko (1.000–10.000 kr.) | Begge valgt |
-| 6 | `daekninger` | Ansvar (lovpligtig) + delkasko **eller** kasko + tilvalg | Glas, friskade og parkeringsskade kræver kasko |
-| – | `pris` | Pris pr. md./år, specifikation, "Ret" pr. trin | – |
+| 6 | `daekninger` | Ansvar (lovpligtig) + delkasko **eller** kasko + tilvalg. **Ingen priser vises her** | Glas, friskade og parkeringsskade kræver kasko |
+| – | `pris` | **Kurv:** her vises prisen første gang – pr. md./år, specifikation pr. dækning, "Ret" pr. trin | – |
 
-**Her mangler udvikleren at bygge:** tilbud/køb efter prisen (personoplysninger, samtykke, betaling, oprettelse i IBSuite), som på de øvrige beregnere.
+**Her mangler udvikleren at bygge:** tilbud/køb efter kurven (personoplysninger, samtykke, betaling, oprettelse i IBSuite), som på de øvrige beregnere.
 
 ## Tarif (`src/lib/tarif.ts`)
 
@@ -78,7 +78,8 @@ Deploy: `supabase functions deploy bil-opslag bil-vaerdi --project-ref qzmjktnsl
 ## Rettelser i forhold til prototypen
 1. **Diesel blev regnet som elbil.** `"diesel".includes("el")` gav +15 %. Nu tjekkes diesel først.
 2. **Skift fra kasko til delkasko** fjernede ikke glas, friskade og parkeringsskade, selvom de kræver kasko. Det gør det nu.
-3. Branding er ændret fra LEA til Helle (logo, farver, DM Sans, tekst om Helle som forsikringsformidler).
+3. Priser vises først i kurven – ikke under valg af dækninger (ønske fra Helle).
+4. Branding er ændret fra LEA til Helle (logo, farver, DM Sans, tekst om Helle som forsikringsformidler).
 
 ## Kørsel lokalt
 ```

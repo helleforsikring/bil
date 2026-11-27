@@ -81,13 +81,14 @@ export default function App() {
     opsummering: opsummering(t.key, s),
   }));
 
-  const pris = (trin === "daekninger" || trin === "pris") && foersteMangler(s) === "daekninger" ? prisFor(s) : null;
+  // Prisen vises først i kurven (trin "pris")
+  const pris = trin === "pris" && foersteMangler(s) === "daekninger" ? prisFor(s) : null;
   const prisTekst = pris
     ? <><span className="block text-blomme-daempet">Din pris</span><span className="text-[1.375rem] font-semibold">{kr(pris.totalMd)} kr./md.</span><span className="block text-blomme-daempet">{kr(pris.totalAar)} kr./år inkl. afgifter</span></>
-    : "Din pris vises, når du har svaret på alle spørgsmål.";
+    : "Din pris vises i kurven, når du har valgt dækninger.";
 
   const Komponent = trin === "pris" ? null : KOMPONENT[trin];
-  const titel = trin === "pris" ? "Din pris" : TRIN[idx].titel;
+  const titel = trin === "pris" ? "Kurv" : TRIN[idx].titel;
 
   return (
     <Side>
@@ -103,7 +104,7 @@ export default function App() {
                 <Knap variant="link" onClick={tilbage} className="no-underline hover:underline"><ArrowLeft className="h-4 w-4" /> Tilbage</Knap>
               ) : <span />}
               <Knap onClick={naeste} disabled={afvist}>
-                {trin === "daekninger" ? "Se din pris" : "Næste"} <ArrowRight className="h-4 w-4" />
+                {trin === "daekninger" ? "Gå til kurv" : "Næste"} <ArrowRight className="h-4 w-4" />
               </Knap>
             </div>
           )}
@@ -113,11 +114,6 @@ export default function App() {
             <Sidebar trin={sidebarTrin} onVaelg={(k) => gaaTil(k as TrinKey)} prisTekst={prisTekst} />
           </div>
         </div>
-        {pris && trin === "daekninger" && (
-          <div className="sticky bottom-0 -mx-4 border-t border-linje bg-white px-5 py-3 lg:hidden">
-            <div className="flex items-baseline justify-between"><span className="text-[15px] text-blomme-daempet">Din pris</span><span className="text-[1.25rem] font-semibold">{kr(pris.totalMd)} kr./md.</span></div>
-          </div>
-        )}
       </div>
     </Side>
   );

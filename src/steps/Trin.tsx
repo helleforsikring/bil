@@ -255,7 +255,7 @@ export function prisFor(s: Svar) {
 
 export function TrinDaekninger({ s, set }: TrinProps) {
   const [besked, setBesked] = useState<string | null>(null);
-  const pris = prisFor(s);
+  // Priser vises først i kurven — ikke på dette trin
   const valgte = new Set(s.valgte);
   const skift = (k: DaekningKey) => {
     const r = skiftDaekning(valgte, k);
@@ -266,7 +266,6 @@ export function TrinDaekninger({ s, set }: TrinProps) {
     const d = DAEKNINGER.find((x) => x.key === k)!;
     const valgt = valgte.has(k) || !!d.obligatorisk;
     const laast = d.kraeverKasko && !valgte.has("kasko");
-    const linje = pris?.linjer.find((l) => l.key === k);
     const erRadio = d.gruppe === "kasko";
     return (
       <label key={k} className={cx(
@@ -284,10 +283,7 @@ export function TrinDaekninger({ s, set }: TrinProps) {
           {valgt && (erRadio ? <span className="h-2 w-2 rounded-full bg-white" /> : <svg viewBox="0 0 12 10" className="h-3 w-3"><path d="M1 5l3.5 3.5L11 1" fill="none" stroke="currentColor" strokeWidth="2" /></svg>)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="font-medium">{d.label}{d.obligatorisk && <span className="ml-2 rounded-pille bg-white px-2 py-0.5 text-[12px] uppercase tracking-[0.06em] text-blomme-daempet">Lovpligtig</span>}</span>
-            {linje && <span className="whitespace-nowrap text-[15px]">{kr(linje.aar)} kr./år</span>}
-          </span>
+          <span className="block font-medium">{d.label}{d.obligatorisk && <span className="ml-2 rounded-pille bg-white px-2 py-0.5 text-[12px] uppercase tracking-[0.06em] text-blomme-daempet">Lovpligtig</span>}</span>
           <span id={`${k}-lang`} className="mt-1 block text-[15px] leading-[1.375rem] text-blomme-daempet">{d.lang}{laast && " Kræver Kasko."}</span>
         </span>
       </label>
