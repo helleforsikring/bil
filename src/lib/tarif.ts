@@ -144,7 +144,11 @@ export interface PrisInput {
 }
 
 export interface PrisLinje { key: DaekningKey; label: string; aar: number; valgt: boolean }
-export interface Pris { linjer: PrisLinje[]; statsafgift: number; totalAar: number; totalMd: number }
+export interface Pris {
+  linjer: PrisLinje[]; statsafgift: number; totalAar: number; totalMd: number;
+  /** Uafrundet årspris (til visning med øre, som på Helles øvrige beregnere) */
+  totalAarPraecis: number;
+}
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -168,7 +172,7 @@ export function beregnPris(i: PrisInput): Pris {
   }));
   const statsafgift = r2(ansvar * SATSER.statsafgiftAfAnsvar);
   const total = linjer.filter((l) => l.valgt).reduce((s, l) => s + l.aar, 0) + statsafgift;
-  return { linjer, statsafgift, totalAar: Math.round(total), totalMd: Math.round(total / 12) };
+  return { linjer, statsafgift, totalAar: Math.round(total), totalMd: Math.round(total / 12), totalAarPraecis: r2(total) };
 }
 
 /** Regler for til/fravalg af dækninger. Returnerer nyt sæt + evt. besked. */
@@ -193,3 +197,5 @@ export function skiftDaekning(valgte: Set<DaekningKey>, key: DaekningKey): { val
 }
 
 export const kr = (n: number) => new Intl.NumberFormat("da-DK").format(Math.round(n));
+/** Beløb med øre: 219,79 */
+export const kr2 = (n: number) => new Intl.NumberFormat("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);

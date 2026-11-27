@@ -26,6 +26,8 @@ export interface Svar {
   valgte: DaekningKey[];
   /** Længste trin (indeks) kunden har nået — styrer ✓ i sidebaren */
   naaet: number;
+  /** Lagt i kurven */
+  iKurv: boolean;
 }
 
 export const TOMT: Svar = {
@@ -35,6 +37,7 @@ export const TOMT: Svar = {
   erfaring: null, skader: null, koersel: null, selvrisiko: null,
   valgte: ["ansvar"],
   naaet: 0,
+  iKurv: false,
 };
 
 export const TRIN = [
@@ -45,7 +48,7 @@ export const TRIN = [
   { key: "koersel", titel: "Kørsel og selvrisiko" },
   { key: "daekninger", titel: "Dækninger" },
 ] as const;
-export type TrinKey = (typeof TRIN)[number]["key"] | "pris";
+export type TrinKey = (typeof TRIN)[number]["key"] | "pris" | "kurv";
 
 export type Fejl = Partial<Record<string, string>>;
 
@@ -95,6 +98,7 @@ export function valider(trin: TrinKey, s: Svar): Fejl {
       break;
     case "daekninger":
     case "pris":
+    case "kurv":
       break;
   }
   return f;

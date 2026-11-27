@@ -9,17 +9,20 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 /** Pille-valg som på helleforsikring.dk (radioknapper stylet som piller) */
 export function Piller<K extends string>({
-  label, valg, vaerdi, onVaelg, navn,
+  label, hjaelp, valg, vaerdi, onVaelg, navn, deaktiveret,
 }: {
   label: string;
+  hjaelp?: ReactNode;
   valg: readonly { key: K; label: string }[];
   vaerdi: K | null;
   onVaelg: (k: K) => void;
   navn: string;
+  deaktiveret?: boolean;
 }) {
   return (
-    <fieldset className="mt-8 first:mt-0">
-      <legend className="mb-3 text-brod font-medium text-blomme">{label}</legend>
+    <fieldset className="mt-8 first:mt-0" disabled={deaktiveret}>
+      <legend className={cx("text-brod font-medium", hjaelp ? "mb-1" : "mb-3", deaktiveret ? "text-blomme-daempet" : "text-blomme")}>{label}</legend>
+      {hjaelp && <p className="mb-3 text-[15px] leading-[1.375rem] text-blomme-daempet">{hjaelp}</p>}
       <div className="flex flex-wrap gap-2.5">
         {valg.map((v) => {
           const id = `${navn}-${v.key}`;
@@ -28,6 +31,7 @@ export function Piller<K extends string>({
               className={cx(
                 "relative inline-flex min-h-12 cursor-pointer select-none items-center justify-center rounded-pille border-[1.5px] px-[22px] py-2 text-center text-knap transition-colors",
                 vaerdi === v.key ? "border-blomme bg-blomme text-white" : "border-linje bg-white text-blomme hover:bg-lavendel",
+                "has-[:disabled]:cursor-not-allowed has-[:disabled]:border-linje has-[:disabled]:bg-creme has-[:disabled]:text-blomme-daempet",
                 "has-[:focus-visible]:shadow-fokus",
               )}>
               <input id={id} type="radio" name={navn} value={v.key} checked={vaerdi === v.key}

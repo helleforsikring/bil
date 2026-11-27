@@ -253,50 +253,43 @@ export function prisFor(s: Svar) {
   });
 }
 
+const NIVEAU = [
+  { key: "ansvar", label: "Kun ansvar" },
+  { key: "delkasko", label: "Delkasko" },
+  { key: "kasko", label: "Kasko" },
+] as const;
+const JA_NEJ = [{ key: "nej", label: "Nej" }, { key: "ja", label: "Ja" }] as const;
+
 export function TrinDaekninger({ s, set }: TrinProps) {
-  const [besked, setBesked] = useState<string | null>(null);
-  // Priser vises først i kurven — ikke på dette trin
+  // Priser vises først på prissiden — ikke på dette trin
   const valgte = new Set(s.valgte);
-  const skift = (k: DaekningKey) => {
-    const r = skiftDaekning(valgte, k);
-    setBesked(r.besked ?? null);
-    set({ valgte: [...r.valgte] });
+  const niveau = valgte.has("kasko") ? "kasko" : valgte.has("delkasko") ? "delkasko" : "ansvar";
+  const harKasko = niveau === "kasko";
+  const vaelgNiveau = (k: (typeof NIVEAU)[number]["key"]) => {
+    let v = new Set(valgte);
+    if (k === "ansvar") { if (v.has("kasko")) v = skiftDaekning(v, "kasko").valgte; if (v.has("delkasko")) v = skiftDaekning(v, "delkasko").valgte; }
+    else if (!v.has(k)) v = skiftDaekning(v, k).valgte;
+    set({ valgte: [...v] });
   };
-  const kort = (k: DaekningKey) => {
-    const d = DAEKNINGER.find((x) => x.key === k)!;
-    const valgt = valgte.has(k) || !!d.obligatorisk;
-    const laast = d.kraeverKasko && !valgte.has("kasko");
-    const erRadio = d.gruppe === "kasko";
-    return (
-      <label key={k} className={cx(
-        "flex cursor-pointer items-start gap-4 rounded-2xl border-[1.5px] p-5 transition-colors has-[:focus-visible]:shadow-fokus",
-        valgt ? "border-blomme bg-lavendel/60" : "border-linje bg-white hover:bg-lavendel/40",
-        d.obligatorisk && "cursor-default", laast && "opacity-60",
-      )}>
-        <input type="checkbox" className="sr-only" checked={valgt} disabled={d.obligatorisk}
-          onChange={() => skift(k)} aria-describedby={`${k}-lang`} />
-        <span aria-hidden="true" className={cx(
-          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border-[1.5px]",
-          erRadio ? "rounded-full" : "rounded-md",
-          valgt ? "border-blomme bg-blomme text-white" : "border-linje bg-white",
-        )}>
-          {valgt && (erRadio ? <span className="h-2 w-2 rounded-full bg-white" /> : <svg viewBox="0 0 12 10" className="h-3 w-3"><path d="M1 5l3.5 3.5L11 1" fill="none" stroke="currentColor" strokeWidth="2" /></svg>)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{d.label}{d.obligatorisk && <span className="ml-2 rounded-pille bg-white px-2 py-0.5 text-[12px] uppercase tracking-[0.06em] text-blomme-daempet">Lovpligtig</span>}</span>
-          <span id={`${k}-lang`} className="mt-1 block text-[15px] leading-[1.375rem] text-blomme-daempet">{d.lang}{laast && " Kræver Kasko."}</span>
-        </span>
-      </label>
-    );
+  const saetTilvalg = (k: DaekningKey, ja: boolean) => {
+    if (ja === valgte.has(k)) return;
+    set({ valgte: [...skiftDaekning(valgte, k).valgte] });
   };
+  const beskrivelse = DAEKNINGER.find((d) => d.key === niveau)!.lang;
   return (
     <>
-      <Overskrift titel="Vælg dækninger" tekst="Ansvar er lovpligtig og altid med. Vælg derefter, hvor godt din egen bil skal være dækket." />
-      <h2 className="mb-3 text-[13px] font-medium uppercase tracking-[0.06em] text-blomme-daempet">Grunddækning</h2>
-      <div className="grid gap-3">{DAEKNINGER.filter((d) => d.type === "grund").map((d) => kort(d.key))}</div>
-      <h2 className="mb-3 mt-8 text-[13px] font-medium uppercase tracking-[0.06em] text-blomme-daempet">Tilvalg</h2>
-      <div className="grid gap-3 sm:grid-cols-2">{DAEKNINGER.filter((d) => d.type === "tilvalg").map((d) => kort(d.key))}</div>
-      {besked && <Boks tone="fejl" className="mt-6">{besked}</Boks>}
+      <Overskrift titel="Dækninger" tekst="Ansvar er lovpligtig og altid med. Vælg det til, du har brug for — prisen afhænger af dine valg." />
+      <Piller navn="niveau" label="Hvor godt skal din egen bil være dækket?" valg={NIVEAU} vaerdi={niveau} onVaelg={vaelgNiveau} />
+      <Boks className="mt-4">{beskrivelse}</Boks>
+      <h2 className="mb-1 mt-10 text-[1.375rem] font-semibold leading-7">Tilvalg</h2>
+      {DAEKNINGER.filter((d) => d.type === "tilvalg").map((d) => {
+        const laast = !!d.kraeverKasko && !harKasko;
+        return (
+          <Piller key={d.key} navn={d.key} label={d.label} deaktiveret={laast}
+            hjaelp={laast ? `${d.kort} Kræver Kasko.` : d.lang}
+            valg={JA_NEJ} vaerdi={valgte.has(d.key) ? "ja" : "nej"} onVaelg={(k) => saetTilvalg(d.key, k === "ja")} />
+        );
+      })}
     </>
   );
 }

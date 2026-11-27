@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Phone, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronRight, Info, Menu, Phone, ShoppingBag, X } from "lucide-react";
 import helleLogo from "@/assets/helle-logo-blomme.svg";
 import helleLockupPink from "@/assets/helle-lockup-pink.svg";
 import { cx } from "./ui";
@@ -43,26 +43,29 @@ function useLuk(ref: React.RefObject<HTMLElement>, aaben: boolean, luk: () => vo
   }, [ref, aaben, luk]);
 }
 
-function Header({ kurvAntal, onKurv }: { kurvAntal: number; onKurv: () => void }) {
+function Header({ kurvAntal, onKurv, visBeregnKnap }: { kurvAntal: number; onKurv: () => void; visBeregnKnap: boolean }) {
   const [mega, setMega] = useState(false);
+  const [beregn, setBeregn] = useState(false);
+  const beregnRef = useRef<HTMLDivElement>(null);
+  useLuk(beregnRef, beregn, () => setBeregn(false));
   const [mobil, setMobil] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useLuk(ref, mega, () => setMega(false));
   return (
-    <header className="sticky top-0 z-30">
+    <>
       <div className="bg-blomme px-4 py-2 text-center text-[15px] text-white">
         LEA hedder nu Helle.{" "}
         <a href={`${HELLE}/lea-hedder-nu-helle`} className="ml-1 inline-flex items-center gap-1 font-semibold text-pink underline-offset-4 hover:underline">
           Læs mere <ArrowRight className="h-3.5 w-3.5" />
         </a>
       </div>
-      <div className="px-4 pt-4 xl:px-8">
+    <header className="sticky top-0 z-30 px-4 pt-4 xl:px-8">
         <div ref={ref} className="relative mx-auto w-full max-w-[86rem] rounded-[22px] bg-white px-5 py-3 shadow-[0_.5rem_2rem_0_rgba(50,17,52,.08)] md:px-10 md:py-0">
-          <div className="flex items-center gap-6 md:h-[76px]">
+          <div className="flex items-center gap-5 md:h-[76px]">
             <a href={HELLE} className={`shrink-0 rounded-xl ${FOKUS}`} aria-label="Helle — forside">
               <img src={helleLogo} alt="Helle" className="h-8 w-auto md:h-[42px]" />
             </a>
-            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-8 lg:flex" aria-label="Hovedmenu">
+            <nav className={cx("hidden min-w-0 flex-1 items-center justify-center whitespace-nowrap lg:flex", visBeregnKnap ? "gap-5 xl:gap-7" : "gap-8")} aria-label="Hovedmenu">
               <button type="button" onClick={() => setMega(!mega)} aria-expanded={mega}
                 className={cx("inline-flex h-11 items-center gap-1 rounded-xl px-1 text-[17px] text-blomme underline-offset-[6px] hover:underline", mega && "underline", FOKUS)}>
                 Forsikringer <ChevronDown className={cx("h-4 w-4 transition-transform", mega && "rotate-180")} />
@@ -71,7 +74,7 @@ function Header({ kurvAntal, onKurv }: { kurvAntal: number; onKurv: () => void }
                 <a key={h} href={`${HELLE}${h}`} className={`inline-flex h-11 items-center rounded-xl px-1 text-[17px] text-blomme underline-offset-[6px] hover:underline ${FOKUS}`}>{t}</a>
               ))}
             </nav>
-            <div className="ml-auto flex shrink-0 items-center gap-3 md:gap-5">
+            <div className="ml-auto flex shrink-0 items-center gap-3 md:gap-4">
               <a href={`${HELLE}/mit-helle`}
                 className={`hidden h-[46px] items-center justify-center rounded-full px-6 text-base font-medium text-blomme ring-2 ring-inset ring-pink transition hover:bg-lavendel md:inline-flex ${FOKUS}`}>
                 Mit Helle
@@ -83,6 +86,21 @@ function Header({ kurvAntal, onKurv }: { kurvAntal: number; onKurv: () => void }
                   <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blomme px-1 text-[10px] font-semibold text-white">{kurvAntal}</span>
                 )}
               </button>
+              {visBeregnKnap && (
+                <div ref={beregnRef} className="relative hidden md:block">
+                  <button type="button" onClick={() => setBeregn(!beregn)} aria-expanded={beregn}
+                    className={`inline-flex h-[50px] items-center gap-2.5 rounded-full bg-blomme px-[26px] text-[17px] font-medium text-white transition hover:opacity-90 ${FOKUS}`}>
+                    Beregn din pris <ChevronDown className={cx("h-5 w-5 transition-transform", beregn && "rotate-180")} />
+                  </button>
+                  {beregn && (
+                    <ul className="absolute right-0 top-full z-40 mt-3 w-72 overflow-hidden rounded-2xl bg-white py-2 shadow-[0_1rem_2.5rem_0_rgba(50,17,52,.14)]">
+                      {[["Indboforsikring", "/forsikring/indbo/beregn"], ["Ulykkesforsikring", "/forsikring/ulykke/beregn"], ["Huslejeforsikring", "/forsikring/husleje/beregn"]].map(([t, h]) => (
+                        <li key={h}><a href={`${HELLE}${h}`} className="flex items-center justify-between px-5 py-3 text-base hover:bg-lavendel">{t} <ChevronRight className="h-4 w-4" /></a></li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <button type="button" aria-label="Menu" aria-expanded={mobil} onClick={() => setMobil(!mobil)}
                 className="flex h-10 w-10 items-center justify-center rounded-full text-blomme lg:hidden">
                 {mobil ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -127,9 +145,9 @@ function Header({ kurvAntal, onKurv }: { kurvAntal: number; onKurv: () => void }
             </nav>
           )}
         </div>
-      </div>
       {mega && <div className="fixed inset-0 -z-10 bg-blomme/25" aria-hidden="true" />}
     </header>
+    </>
   );
 }
 
@@ -173,10 +191,10 @@ function Footer() {
   );
 }
 
-export function Side({ children, kurvAntal, onKurv }: { children: ReactNode; kurvAntal: number; onKurv: () => void }) {
+export function Side({ children, kurvAntal, onKurv, visBeregnKnap = false }: { children: ReactNode; kurvAntal: number; onKurv: () => void; visBeregnKnap?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col bg-creme font-sans text-brod text-blomme">
-      <Header kurvAntal={kurvAntal} onKurv={onKurv} />
+      <Header kurvAntal={kurvAntal} onKurv={onKurv} visBeregnKnap={visBeregnKnap} />
       <main className="flex-1">{children}</main>
       <Footer />
     </div>
@@ -185,11 +203,7 @@ export function Side({ children, kurvAntal, onKurv }: { children: ReactNode; kur
 
 export interface SidebarTrin { key: string; titel: string; status: "udfyldt" | "aktuelt" | "afventer"; opsummering?: string }
 
-export function Sidebar({ trin, onVaelg, prisTekst }: {
-  trin: SidebarTrin[];
-  onVaelg: (key: string) => void;
-  prisTekst: ReactNode;
-}) {
+export function Sidebar({ trin, onVaelg }: { trin: SidebarTrin[]; onVaelg: (key: string) => void }) {
   return (
     <aside className="flex w-full flex-col rounded-kort bg-white p-8">
       <div className="flex items-center gap-4 border-b border-linje pb-6">
@@ -235,10 +249,12 @@ export function Sidebar({ trin, onVaelg, prisTekst }: {
           );
         })}
       </ol>
-      <div className="mt-8 rounded-2xl bg-lavendel px-5 py-4 text-[15px] leading-[1.375rem]">{prisTekst}</div>
-      <a href={`${HELLE}/kontakt`} className="mt-5 inline-flex items-center gap-2 text-[15px] text-blomme hover:underline underline-offset-4">
-        Brug for hjælp? <span className="font-medium">Kontakt os</span>
-      </a>
+      <div className="mt-10 flex items-start gap-2.5 rounded-2xl bg-lavendel px-5 py-4 text-[15px] leading-[1.375rem]">
+        <Info className="mt-[3px] h-4 w-4 shrink-0" /> Din pris vises, når du har svaret på alle spørgsmål.
+      </div>
+      <p className="mt-4 text-center text-[15px] text-blomme-daempet">
+        Brug for hjælp? <a href="tel:+4570807460" className="font-medium text-blomme underline underline-offset-4 hover:no-underline">Ring mig op</a>
+      </p>
     </aside>
   );
 }

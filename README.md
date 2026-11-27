@@ -16,10 +16,13 @@ Hvert trin har sin egen URL via `?trin=…`, så browserens tilbage-knap virker.
 | 3 | `dig` | Alder, postnummer (bynavn fra indbygget liste `src/lib/postnumre.ts`, ellers DAWA) | Alder 18–100; postnr 1000–9999 |
 | 4 | `skader` | År med egen bilforsikring (0–over 4), antal skader seneste 3 år | **3+ skader afvises** online; over 4 år og 0 skader giver Elite-bilist |
 | 5 | `koersel` | Årlig kørsel (5 trin), selvrisiko (1.000–10.000 kr.) | Begge valgt |
-| 6 | `daekninger` | Ansvar (lovpligtig) + delkasko **eller** kasko + tilvalg. **Ingen priser vises her** | Glas, friskade og parkeringsskade kræver kasko |
-| – | `pris` | **Kurv:** her vises prisen første gang – pr. md./år, specifikation pr. dækning, "Ret" pr. trin | – |
+| 6 | `daekninger` | Kun ansvar / Delkasko / Kasko (piller) + tilvalg som Nej/Ja – som "Tilvalg" på indbo. **Ingen priser vises her** | Glas, friskade og parkeringsskade kræver kasko (låst ellers) |
+| – | `pris` | **Din pris på Bilforsikring** – første sted prisen vises: dækninger/tilvalg, pris pr. måned/år med øre, "Læg i kurv", Vigtige dokumenter | – |
+| – | `kurv` | **Din indkøbskurv** – Ret/Fjern/Vis detaljer, dokumentlinks, Dine valg + Total, "Fortsæt med MitID", "Vælg flere forsikringer", "Se hvad prisen indeholder". Kun til pynt/forlæg | – |
 
-**Her mangler udvikleren at bygge:** tilbud/køb efter kurven (personoplysninger, samtykke, betaling, oprettelse i IBSuite), som på de øvrige beregnere.
+**Her mangler udvikleren at bygge:** den rigtige kurv (fælles med Helles øvrige produkter, `/api/cart`), MitID og køb (personoplysninger, samtykke, betaling, oprettelse i IBSuite), som på de øvrige beregnere.
+
+**Dokumenter:** Der findes endnu ingen PDF'er til bilforsikring. Indsæt links i `DOKUMENTER` i `src/steps/Pris.tsx` (indtil da vises "kommer snart").
 
 ## Tarif (`src/lib/tarif.ts`)
 
