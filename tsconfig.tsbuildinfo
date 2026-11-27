@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/Ramme.tsx","./src/components/ui.tsx","./src/lib/opslag.ts","./src/lib/state.ts","./src/lib/tarif.ts","./src/steps/Pris.tsx","./src/steps/Trin.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/Ramme.tsx","./src/components/ui.tsx","./src/lib/opslag.ts","./src/lib/state.ts","./src/lib/tarif.test.ts","./src/lib/tarif.ts","./src/steps/Pris.tsx","./src/steps/Trin.tsx"],"version":"5.9.3"}

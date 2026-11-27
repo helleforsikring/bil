@@ -88,7 +88,7 @@ export function TrinBil({ s, set, fejl }: TrinProps) {
         <>
           <label htmlFor="plade" className="mb-2 block text-brod font-medium">Nummerplade</label>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <input id="plade" value={s.plade} maxLength={7} placeholder="AB12345" autoComplete="off"
+            <input id="plade" value={s.plade} placeholder="AB12345" autoComplete="off"
               onChange={(e) => set({ plade: e.target.value.toUpperCase().replace(/[^A-ZÆØÅ0-9]/g, "").slice(0, 7) })}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); soeg(); } }}
               aria-invalid={!!fejl.plade}

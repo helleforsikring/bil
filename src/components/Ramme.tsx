@@ -64,7 +64,7 @@ export function Sidebar({ trin, onVaelg, prisTekst }: {
                   <span className="sr-only">Trin {i + 1}, {t.status === "udfyldt" ? "udfyldt" : t.status === "aktuelt" ? "aktuelt" : "ikke åbnet endnu"}: </span>
                   {t.titel}
                 </span>
-                {t.opsummering && t.status !== "aktuelt" && (
+                {t.opsummering && t.status === "udfyldt" && (
                   <span className="mt-1 block truncate text-[14px] leading-5 text-blomme-daempet">{t.opsummering}</span>
                 )}
               </span>
