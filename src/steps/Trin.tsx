@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { CheckCircle2, ExternalLink, Loader2, Search } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, Loader2, Search } from "lucide-react";
 import type { Fejl, Svar } from "@/lib/state";
 import {
-  AFVIS_SKADER, DAEKNINGER, ERFARING, KOERSEL, SELVRISIKO, SKADER,
+  AFVIS_SKADER, DAEKNINGER, ERFARING, KOERSEL, MED_I_KASKO, SELVRISIKO, SELVRISIKO_UNG_FOERER, SKADER, UDVIDET_INDHOLD,
   beregnPris, drivkraftFraTekst, erElite, kr, skiftDaekning, type DaekningKey, type Drivkraft,
 } from "@/lib/tarif";
 import { OpslagIkkeKlar, aargang, bynavn, estimerVaerdi, slaaBilOp, tal } from "@/lib/opslag";
@@ -239,6 +239,12 @@ export function TrinKoersel({ s, set, fejl }: TrinProps) {
       {fejl.koersel && <FejlTekst>{fejl.koersel}</FejlTekst>}
       <Piller navn="selvrisiko" label="Hvor stor selvrisiko ønsker du?" valg={SELVRISIKO} vaerdi={s.selvrisiko} onVaelg={(k) => set({ selvrisiko: k })} />
       {fejl.selvrisiko && <FejlTekst>{fejl.selvrisiko}</FejlTekst>}
+      <Boks titel="Godt at vide" className="mt-8">
+        <ul className="list-disc space-y-1 pl-4">
+          <li>Prisen bygger på den kørsel, du oplyser. Kører du mere, skal du give besked — ellers kan du kun få delvis erstatning ved en kaskoskade.</li>
+          <li>Kører en fører under 26 år bilen og er skyld i en skade, betaler du en ekstra selvrisiko på {SELVRISIKO_UNG_FOERER}. Det gælder ikke, hvis føreren er ejer, registreret bruger eller din ægtefælle/samlever.</li>
+        </ul>
+      </Boks>
     </>
   );
 }
@@ -255,39 +261,53 @@ export function prisFor(s: Svar) {
 
 const NIVEAU = [
   { key: "ansvar", label: "Kun ansvar" },
-  { key: "delkasko", label: "Delkasko" },
-  { key: "kasko", label: "Kasko" },
+  { key: "kasko", label: "Ansvar og kasko" },
 ] as const;
 const JA_NEJ = [{ key: "nej", label: "Nej" }, { key: "ja", label: "Ja" }] as const;
 
 export function TrinDaekninger({ s, set }: TrinProps) {
   // Priser vises først på prissiden — ikke på dette trin
   const valgte = new Set(s.valgte);
-  const niveau = valgte.has("kasko") ? "kasko" : valgte.has("delkasko") ? "delkasko" : "ansvar";
-  const harKasko = niveau === "kasko";
+  const harKasko = valgte.has("kasko");
   const vaelgNiveau = (k: (typeof NIVEAU)[number]["key"]) => {
-    let v = new Set(valgte);
-    if (k === "ansvar") { if (v.has("kasko")) v = skiftDaekning(v, "kasko").valgte; if (v.has("delkasko")) v = skiftDaekning(v, "delkasko").valgte; }
-    else if (!v.has(k)) v = skiftDaekning(v, k).valgte;
-    set({ valgte: [...v] });
+    if ((k === "kasko") !== harKasko) set({ valgte: [...skiftDaekning(valgte, "kasko").valgte] });
   };
   const saetTilvalg = (k: DaekningKey, ja: boolean) => {
     if (ja === valgte.has(k)) return;
     set({ valgte: [...skiftDaekning(valgte, k).valgte] });
   };
-  const beskrivelse = DAEKNINGER.find((d) => d.key === niveau)!.lang;
+  const ansvar = DAEKNINGER.find((d) => d.key === "ansvar")!;
+  const kasko = DAEKNINGER.find((d) => d.key === "kasko")!;
   return (
     <>
-      <Overskrift titel="Dækninger" tekst="Ansvar er lovpligtig og altid med. Vælg det til, du har brug for — prisen afhænger af dine valg." />
-      <Piller navn="niveau" label="Hvor godt skal din egen bil være dækket?" valg={NIVEAU} vaerdi={niveau} onVaelg={vaelgNiveau} />
-      <Boks className="mt-4">{beskrivelse}</Boks>
+      <Overskrift titel="Dækninger" tekst="Ansvarsforsikringen er lovpligtig og altid med. Vælg, om din egen bil også skal være dækket." />
+      <Piller navn="niveau" label="Hvor godt skal din bil være dækket?" valg={NIVEAU} vaerdi={harKasko ? "kasko" : "ansvar"} onVaelg={vaelgNiveau} />
+      <Boks className="mt-4">
+        <p><strong className="font-medium">{ansvar.label}:</strong> {ansvar.lang}</p>
+        {harKasko && (
+          <>
+            <p className="mt-3"><strong className="font-medium">Kasko:</strong> {kasko.lang}</p>
+            <p className="mt-3 font-medium">Altid med i kasko</p>
+            <ul className="mt-1 space-y-1">
+              {MED_I_KASKO.map((m) => <li key={m.label} className="flex gap-2"><Check className="mt-1 h-4 w-4 shrink-0" /><span><span className="font-medium">{m.label}</span> — {m.tekst}</span></li>)}
+            </ul>
+          </>
+        )}
+      </Boks>
       <h2 className="mb-1 mt-10 text-[1.375rem] font-semibold leading-7">Tilvalg</h2>
       {DAEKNINGER.filter((d) => d.type === "tilvalg").map((d) => {
         const laast = !!d.kraeverKasko && !harKasko;
         return (
-          <Piller key={d.key} navn={d.key} label={d.label} deaktiveret={laast}
-            hjaelp={laast ? `${d.kort} Kræver Kasko.` : d.lang}
-            valg={JA_NEJ} vaerdi={valgte.has(d.key) ? "ja" : "nej"} onVaelg={(k) => saetTilvalg(d.key, k === "ja")} />
+          <div key={d.key}>
+            <Piller navn={d.key} label={d.label} deaktiveret={laast}
+              hjaelp={laast ? `${d.kort} Kræver, at du vælger kasko.` : d.lang}
+              valg={JA_NEJ} vaerdi={valgte.has(d.key) ? "ja" : "nej"} onVaelg={(k) => saetTilvalg(d.key, k === "ja")} />
+            {d.key === "udvidet" && !laast && (
+              <ul className="mt-4 space-y-2 rounded-2xl border-[1.5px] border-linje px-5 py-4 text-[15px] leading-[1.375rem]">
+                {UDVIDET_INDHOLD.map((u) => <li key={u.label}><span className="font-medium">{u.label}:</span> <span className="text-blomme-daempet">{u.tekst}</span></li>)}
+              </ul>
+            )}
+          </div>
         );
       })}
     </>

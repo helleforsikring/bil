@@ -45,9 +45,15 @@ export type SkaderKey = (typeof SKADER)[number]["key"];
 /** Med 3+ skader de seneste 3 år tilbydes ikke online forsikring. */
 export const AFVIS_SKADER: SkaderKey = "c3";
 
-export type DaekningKey =
-  | "ansvar" | "delkasko" | "kasko" | "glas" | "friskade"
-  | "foererplads" | "parkeringsskade" | "ung_foerer" | "vejhjaelp";
+/**
+ * Dækninger tilpasset Købstædernes Forsikrings vilkår for personbil
+ * (MO-BI-01 + generelle vilkår MO-01). Personbil har:
+ *  - Lovpligtig motoransvarsforsikring (altid med)
+ *  - Kaskoforsikring (tilvalg) — med transportudgifter, redning i udlandet og retshjælp inkluderet
+ *  - Udvidet bildækning (tilvalg, kræver kasko) = friskade + leje af erstatningsbil + værditab
+ * Delkasko, glas, parkeringsskade, førerplads, ung fører og vejhjælp findes ikke i personbil-vilkårene.
+ */
+export type DaekningKey = "ansvar" | "kasko" | "udvidet";
 
 export interface Daekning {
   key: DaekningKey;
@@ -55,40 +61,36 @@ export interface Daekning {
   kort: string;
   lang: string;
   obligatorisk?: boolean;
-  /** "kasko"-gruppen: delkasko og kasko udelukker hinanden */
-  gruppe?: "kasko";
   kraeverKasko?: boolean;
   type: "grund" | "tilvalg";
+  /** Henvisning til vilkårene */
+  vilkaar: string;
 }
 
 export const DAEKNINGER: Daekning[] = [
-  { key: "ansvar", label: "Ansvar", type: "grund", obligatorisk: true,
+  { key: "ansvar", label: "Lovpligtig ansvarsforsikring", type: "grund", obligatorisk: true, vilkaar: "MO-BI-01 pkt. 2",
     kort: "Lovpligtig. Dækker skade på andre.",
-    lang: "Lovpligtig forsikring der dækker skader, du som fører forvolder på andre personer eller deres ting. Dækker ikke skader på din egen bil." },
-  { key: "delkasko", label: "Delkasko", type: "grund", gruppe: "kasko",
-    kort: "Brand, tyveri og glasskade.",
-    lang: "Dækker brand, tyveri, røveri og glasskader på din egen bil. Et godt valg til ældre biler, hvor fuld kasko ikke kan betale sig." },
-  { key: "kasko", label: "Kasko", type: "grund", gruppe: "kasko",
-    kort: "Fuld dækning af din egen bil.",
-    lang: "Fuld dækning af skader på din egen bil – også selvforskyldte skader, hærværk, påkørsler og uheld uden modpart. Indeholder også delkasko." },
-  { key: "glas", label: "Glas", type: "tilvalg", kraeverKasko: true,
-    kort: "Reparation eller udskiftning af ruder.",
-    lang: "Reparation eller udskiftning af bilens ruder ved stenslag eller brud. Stenslag repareres typisk uden selvrisiko." },
-  { key: "friskade", label: "Friskade", type: "tilvalg", kraeverKasko: true,
-    kort: "Skade uden modpart.",
-    lang: "Dækker skader på bilen uden modpart – fx påkørsel af dyr, væltede genstande eller hvis du selv kører ind i noget." },
-  { key: "foererplads", label: "Førerplads", type: "tilvalg",
-    kort: "Personskade til føreren.",
-    lang: "Personskadedækning til føreren af bilen ved et trafikuheld – også selvforskyldt. Dækker fx behandling, tabt arbejdsfortjeneste og varigt mén." },
-  { key: "parkeringsskade", label: "Parkeringsskade", type: "tilvalg", kraeverKasko: true,
-    kort: "Skader på parkeret bil.",
-    lang: "Dækker skader på din parkerede bil uden modpart – fx ridser, buler eller hærværk – uden at det påvirker dit skadefrie forløb." },
-  { key: "ung_foerer", label: "Ung fører", type: "tilvalg",
-    kort: "Tillæg for førere under 25 år.",
-    lang: "Tillæg der gør det muligt for førere under 25 år at køre bilen uden forhøjet selvrisiko ved skade." },
-  { key: "vejhjaelp", label: "Vejhjælp", type: "tilvalg",
-    kort: "Hjælp ved nedbrud 24/7.",
-    lang: "Hjælp ved nedbrud, fladt batteri, punktering, brændstofmangel og udelukkelse – 24 timer i døgnet, hele året, i Danmark og det meste af Europa." },
+    lang: "Dækker dit ansvar for skader, du forvolder på andre personer og deres ting med bilen. Dækker ikke skader på din egen bil, dine egne ting eller føreren." },
+  { key: "kasko", label: "Kasko", type: "grund", vilkaar: "MO-BI-01 pkt. 3–6",
+    kort: "Skade på din egen bil, tyveri og røveri.",
+    lang: "Dækker skader på din egen bil og dens tilbehør — også tyveri og røveri. Dækker ikke fx mekaniske og elektriske fejl, slid, rust, stenslag og ridser." },
+  { key: "udvidet", label: "Udvidet bildækning", type: "tilvalg", kraeverKasko: true, vilkaar: "MO-BI-01 pkt. 7",
+    kort: "Friskade, lejebil og værditab.",
+    lang: "Samler friskadeforsikring, leje af erstatningsbil og værditabsdækning. Skader under udvidet bildækning tæller ikke som belastende skader." },
+];
+
+/** Inkluderet, når kasko er valgt (MO-BI-01 pkt. 4–6). Gælder ikke personbiler over 3.500 kg (pkt. 5–6). */
+export const MED_I_KASKO = [
+  { label: "Transportudgifter", tekst: "Transport til nærmeste reparatør efter en dækningsberettiget skade." },
+  { label: "Redningsforsikring i udlandet", tekst: "Efter vilkårene på det røde SOS-kort." },
+  { label: "Retshjælpsforsikring", tekst: "Udgifter til visse retstvister, hvor du er ejer, fører eller bruger af bilen." },
+];
+
+/** Indhold i Udvidet bildækning (MO-BI-01 pkt. 7.1–7.3). Beløb som i vilkårene. */
+export const UDVIDET_INDHOLD = [
+  { label: "Friskade", tekst: "Ingen selvrisiko og ingen præmiestigning ved brand, tyveri, røveri, nedstyrtende genstande og glasskader. Skal frontrude eller glastag udskiftes efter stenslag, er selvrisikoen 1.679 kr. (indeks 2019)." },
+  { label: "Leje af erstatningsbil", tekst: "Op til 500 kr. pr. døgn i højst 14 dage — 28 dage ved tyveri eller totalskade." },
+  { label: "Værditab", tekst: "Koster reparationen over 20 % af bilens handelsværdi, får du et tillæg på 5–20 % af reparationsprisen afhængigt af bilens alder." },
 ];
 
 // ---------- Faktorer ----------
@@ -96,16 +98,17 @@ export const SATSER = {
   /** Grundpræmie = dagsværdi × denne sats */
   grundpraemieAfDagsvaerdi: 0.008,
   kaskoMinimum: 3000,
-  delkaskoAndelAfGrund: 0.5,
-  delkaskoMinimum: 1500,
   ansvarMaks: 1500,
   ansvarAndelAfKasko: 0.2,
   /** Stats- og miljøafgift som andel af ansvarspræmien */
   statsafgiftAfAnsvar: 0.429,
-  parkeringsskadeGrundlag: 2000,
-  parkeringsskadeAndel: 0.15,
   eliteRabatFaktor: 0.9,
-  faste: { glas: 468, friskade: 1140, foererplads: 468, ung_foerer: 468, vejhjaelp: 600 },
+  /**
+   * Udvidet bildækning — FORELØBIG sats sammensat af prototypens friskade (1.140 kr.)
+   * og erstatningsbil (468 kr. × aldersfaktor). Værditab har ingen sats i prototypen.
+   */
+  udvidetFriskade: 1140,
+  udvidetErstatningsbil: 468,
 } as const;
 
 export const vaegtFaktor = (kg: number) => (kg <= 2000 ? 1 : kg <= 3000 ? 1.05 : 1.1);
@@ -160,13 +163,11 @@ export function beregnPris(i: PrisInput): Pris {
   const kaskoRaa = grund * vaegtFaktor(i.totalvaegt) * hkFaktor(i.hk) * sr * dk * nyprisFaktor(i.nypris)
     * postnrFaktor(i.postnr) * alderFaktor(i.alder) * (i.elite ? SATSER.eliteRabatFaktor : 1) * km;
   const kasko = Math.max(SATSER.kaskoMinimum, kaskoRaa);
-  const delkasko = Math.max(SATSER.delkaskoMinimum, grund * sr * dk * SATSER.delkaskoAndelAfGrund);
+  // Ansvar beregnes ud fra kaskopræmien (også når kasko ikke er valgt) — som i prototypen
   const ansvar = Math.min(SATSER.ansvarMaks, kasko * SATSER.ansvarAndelAfKasko);
-  const parkering = SATSER.parkeringsskadeGrundlag * sr * dk * SATSER.parkeringsskadeAndel;
+  const udvidet = SATSER.udvidetFriskade + SATSER.udvidetErstatningsbil * alderFaktor(i.alder);
 
-  const aarlig: Record<DaekningKey, number> = {
-    ansvar, delkasko, kasko, parkeringsskade: parkering, ...SATSER.faste,
-  };
+  const aarlig: Record<DaekningKey, number> = { ansvar, kasko, udvidet };
   const linjer = DAEKNINGER.map((d) => ({
     key: d.key, label: d.label, aar: r2(aarlig[d.key]), valgt: i.valgte.has(d.key) || !!d.obligatorisk,
   }));
@@ -180,21 +181,21 @@ export function skiftDaekning(valgte: Set<DaekningKey>, key: DaekningKey): { val
   const d = DAEKNINGER.find((x) => x.key === key);
   if (!d || d.obligatorisk) return { valgte };
   const n = new Set(valgte);
-  const fjernKaskoTilvalg = () => DAEKNINGER.filter((x) => x.kraeverKasko).forEach((x) => n.delete(x.key));
   if (n.has(key)) {
     n.delete(key);
-    if (key === "kasko") fjernKaskoTilvalg();
+    // Udvidet bildækning kræver kasko
+    if (key === "kasko") DAEKNINGER.filter((x) => x.kraeverKasko).forEach((x) => n.delete(x.key));
     return { valgte: n };
   }
   if (d.kraeverKasko && !n.has("kasko")) return { valgte, besked: `${d.label} kræver, at du har valgt Kasko.` };
-  if (d.gruppe === "kasko") {
-    DAEKNINGER.filter((x) => x.gruppe === "kasko").forEach((x) => n.delete(x.key));
-    // Rettelse ift. prototypen: skift fra kasko til delkasko fjerner også tilvalg, der kræver kasko
-    if (key !== "kasko") fjernKaskoTilvalg();
-  }
   n.add(key);
   return { valgte: n };
 }
+
+export const GYLDIGE_DAEKNINGER = new Set<string>(DAEKNINGER.map((d) => d.key));
+
+/** Særlige selvrisici fra de generelle vilkår (MO-01 pkt. 10) — vises som "Godt at vide" */
+export const SELVRISIKO_UNG_FOERER = "4.611 kr. (indeks 2019)";
 
 export const kr = (n: number) => new Intl.NumberFormat("da-DK").format(Math.round(n));
 /** Beløb med øre: 219,79 */

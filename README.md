@@ -16,13 +16,28 @@ Hvert trin har sin egen URL via `?trin=…`, så browserens tilbage-knap virker.
 | 3 | `dig` | Alder, postnummer (bynavn fra indbygget liste `src/lib/postnumre.ts`, ellers DAWA) | Alder 18–100; postnr 1000–9999 |
 | 4 | `skader` | År med egen bilforsikring (0–over 4), antal skader seneste 3 år | **3+ skader afvises** online; over 4 år og 0 skader giver Elite-bilist |
 | 5 | `koersel` | Årlig kørsel (5 trin), selvrisiko (1.000–10.000 kr.) | Begge valgt |
-| 6 | `daekninger` | Kun ansvar / Delkasko / Kasko (piller) + tilvalg som Nej/Ja – som "Tilvalg" på indbo. **Ingen priser vises her** | Glas, friskade og parkeringsskade kræver kasko (låst ellers) |
+| 6 | `daekninger` | "Kun ansvar" / "Ansvar og kasko" + tilvalget Udvidet bildækning (Nej/Ja) – se *Dækninger* nedenfor. **Ingen priser vises her** | Udvidet bildækning kræver kasko (låst ellers) |
 | – | `pris` | **Din pris på Bilforsikring** – første sted prisen vises: dækninger/tilvalg, pris pr. måned/år med øre, "Læg i kurv", Vigtige dokumenter | – |
 | – | `kurv` | **Din indkøbskurv** – Ret/Fjern/Vis detaljer, dokumentlinks, Dine valg + Total, "Fortsæt med MitID", "Vælg flere forsikringer", "Se hvad prisen indeholder". Kun til pynt/forlæg | – |
 
 **Her mangler udvikleren at bygge:** den rigtige kurv (fælles med Helles øvrige produkter, `/api/cart`), MitID og køb (personoplysninger, samtykke, betaling, oprettelse i IBSuite), som på de øvrige beregnere.
 
 **Dokumenter:** Der findes endnu ingen PDF'er til bilforsikring. Indsæt links i `DOKUMENTER` i `src/steps/Pris.tsx` (indtil da vises "kommer snart").
+
+## Dækninger – tilpasset Købstædernes Forsikrings vilkår
+
+Dækningerne følger KF's motorvilkår for personbil ([MO-01 / MO-BI-01](https://www.kfforsikring.dk/media/esxew4c2/kf-vilkaar-motor-mo-01-2105.pdf)):
+
+| Dækning | Type | Vilkår |
+|---|---|---|
+| Lovpligtig motoransvarsforsikring | Altid med | MO-BI-01 pkt. 2 |
+| Kasko | Valgfri | pkt. 3 |
+| ↳ Transportudgifter, Redningsforsikring i udlandet (SOS), Retshjælpsforsikring | Med i kasko (ikke biler over 3.500 kg for redning/retshjælp) | pkt. 4–6 |
+| Udvidet bildækning = Friskade + Leje af erstatningsbil + Værditab | Tilvalg, kræver kasko | pkt. 7 |
+
+**Fjernet i forhold til prototypen**, fordi de ikke findes i personbil-vilkårene: delkasko, glas (dækkes af friskade i udvidet bildækning), selvstændig friskade, parkeringsskade (kun nævnt som belastende skade), førerplads (kun lastbil), ung fører (er en ekstra selvrisiko, ikke et tilvalg) og vejhjælp (kun nævnt for lastbil, campingvogn og MC – tilføj igen, hvis Helle sælger det separat).
+
+**Godt at vide-boksen** på trin 5 gengiver to regler fra de generelle vilkår: delvis erstatning ved højere kørsel end oplyst (pkt. 7) og ekstra selvrisiko på 4.611 kr. (indeks 2019) for førere under 26 år (pkt. 10.1.5).
 
 ## Tarif (`src/lib/tarif.ts`)
 
@@ -31,10 +46,8 @@ Alle satser ligger ét sted i `SATSER`, og faktorerne ligger lige under.
 ```
 grund      = dagsværdi × 0,008
 kasko      = max(3.000, grund × vægt × HK × selvrisiko × drivkraft × nypris × postnr × alder × elite × kørsel)
-delkasko   = max(1.500, grund × selvrisiko × drivkraft × 0,5)
-ansvar     = min(1.500, kasko × 0,2)          (altid med)
-parkering  = 2.000 × selvrisiko × drivkraft × 0,15
-faste      = glas 468 · friskade 1.140 · førerplads 468 · ung fører 468 · vejhjælp 600
+ansvar     = min(1.500, kasko × 0,2)          (altid med – beregnes ud fra kasko, også uden kasko)
+udvidet    = 1.140 + 468 × aldersfaktor       (FORELØBIG: prototypens friskade + erstatningsbil; værditab har ingen sats)
 afgift     = ansvar × 0,429                    (stats- og miljøafgift)
 total/år   = sum(valgte) + afgift ; pr. md. = total/12 (afrundet)
 ```
@@ -51,7 +64,7 @@ total/år   = sum(valgte) + afgift ; pr. md. = total/12 (afrundet)
 | Selvrisiko | 1.000: 1,15 · 2.500: 1,08 · 5.000: 1 · 7.500: 0,94 · 10.000: 0,88 |
 | Kørsel | ≤10.000 km: 0,95 · ≤15.000: 1 · ≤20.000: 1,1 · ≤25.000: 1,2 · over: 1,3 |
 
-Tariffen er testet mod prototypens `calculateTariff` i 2.000 tilfældige kombinationer og giver samme resultat (`npm test`).
+Ansvar/kasko-formlen er testet mod prototypens `calculateTariff` (2.000 tilfældige kombinationer, samme resultat). Udvidet bildækning er ny og skal prissættes.
 
 ## Opslag (Supabase Edge Functions)
 
@@ -80,7 +93,7 @@ Deploy: `supabase functions deploy bil-opslag bil-vaerdi --project-ref qzmjktnsl
 
 ## Rettelser i forhold til prototypen
 1. **Diesel blev regnet som elbil.** `"diesel".includes("el")` gav +15 %. Nu tjekkes diesel først.
-2. **Skift fra kasko til delkasko** fjernede ikke glas, friskade og parkeringsskade, selvom de kræver kasko. Det gør det nu.
+2. Dækninger og tilvalg er tilpasset KF's personbil-vilkår (se *Dækninger*).
 3. Priser vises først i kurven – ikke under valg af dækninger (ønske fra Helle).
 4. Branding er ændret fra LEA til Helle (logo, farver, DM Sans, tekst om Helle som forsikringsformidler).
 

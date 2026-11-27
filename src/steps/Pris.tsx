@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Download, FileText, Pencil } from "lucide-react";
 import type { Svar, TrinKey } from "@/lib/state";
-import { DAEKNINGER, KOERSEL, SELVRISIKO, kr2, type Pris } from "@/lib/tarif";
+import { KOERSEL, MED_I_KASKO, SELVRISIKO, UDVIDET_INDHOLD, kr2, type Pris } from "@/lib/tarif";
 import { BIL_IKON, HELLE } from "@/components/Ramme";
 import { Boks, Knap, cx } from "@/components/ui";
 import { prisFor } from "./Trin";
@@ -41,20 +41,24 @@ function Raekke({ t, v }: { t: string; v: ReactNode }) {
 /** Dækninger og tilvalg i to kolonner — som "Din pris på Indboforsikring" */
 function Daekningsoversigt({ s }: { s: Svar }) {
   const valgte = new Set(s.valgte);
-  const grund = DAEKNINGER.filter((d) => d.type === "grund" && (valgte.has(d.key) || d.obligatorisk));
-  const tilvalg = DAEKNINGER.filter((d) => d.type === "tilvalg");
   const ok = <Check className="ml-auto h-4 w-4" aria-label="Med" />;
+  const fra = <span className="font-normal text-blomme-daempet">Fravalgt</span>;
+  const kasko = valgte.has("kasko");
+  const udvidet = valgte.has("udvidet");
   return (
     <div className="grid gap-x-9 gap-y-6 sm:grid-cols-2">
       <div>
         <p className={cx(OEJEBRYN, "mb-1")}>Dækninger</p>
         <Raekke t="Selvrisiko" v={SELVRISIKO.find((x) => x.key === s.selvrisiko)?.label} />
         <Raekke t="Årlig kørsel" v={KOERSEL.find((x) => x.key === s.koersel)?.label} />
-        {grund.map((d) => <Raekke key={d.key} t={d.label} v={ok} />)}
+        <Raekke t="Ansvarsforsikring" v={ok} />
+        <Raekke t="Kasko" v={kasko ? ok : fra} />
+        {kasko && MED_I_KASKO.map((m) => <Raekke key={m.label} t={m.label} v={ok} />)}
       </div>
       <div>
         <p className={cx(OEJEBRYN, "mb-1")}>Tilvalg</p>
-        {tilvalg.map((d) => <Raekke key={d.key} t={d.label} v={valgte.has(d.key) ? ok : <span className="font-normal text-blomme-daempet">Fravalgt</span>} />)}
+        <Raekke t="Udvidet bildækning" v={udvidet ? ok : fra} />
+        {udvidet && UDVIDET_INDHOLD.map((u) => <Raekke key={u.label} t={u.label} v={ok} />)}
       </div>
     </div>
   );
@@ -121,8 +125,8 @@ export function PrisHoejre({ s, laegIKurv }: { s: Svar; laegIKurv: () => void })
     <aside className="flex flex-col rounded-kort bg-white p-6 sm:p-8">
       <div className="rounded-[1.5rem] bg-lavendel p-6">
         <p className={OEJEBRYN}>Din pris</p>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[2.5rem] font-bold leading-none tracking-tight">{kr2(md(p))} kr.</span>
+        <p className="mt-2 flex items-baseline gap-x-2 whitespace-nowrap">
+          <span className="text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-none tracking-tight">{kr2(md(p))} kr.</span>
           <span className="text-brod">/måned</span>
         </p>
         <p className="mt-4 text-[15px] text-blomme-daempet">{kr2(p.totalAarPraecis)} kr./år</p>

@@ -97,7 +97,7 @@ export function FejlTekst({ children }: { children: ReactNode }) {
   );
 }
 
-export function Boks({ tone = "lavendel", children, className }: { tone?: "lavendel" | "fejl" | "creme"; children: ReactNode; className?: string }) {
+export function Boks({ tone = "lavendel", titel, children, className }: { tone?: "lavendel" | "fejl" | "creme"; titel?: string; children: ReactNode; className?: string }) {
   return (
     <div className={cx(
       "flex items-start gap-3 rounded-2xl px-5 py-4 text-[15px] leading-[1.375rem]",
@@ -107,7 +107,7 @@ export function Boks({ tone = "lavendel", children, className }: { tone?: "laven
       className,
     )}>
       {tone === "fejl" ? <AlertCircle className="mt-[3px] h-4 w-4 shrink-0" /> : <Info className="mt-[3px] h-4 w-4 shrink-0" />}
-      <div>{children}</div>
+      <div>{titel && <p className="mb-1 text-brod font-medium">{titel}</p>}{children}</div>
     </div>
   );
 }

@@ -34,14 +34,18 @@ describe("regler", () => {
     expect(erElite("eo4", "c0")).toBe(true);
     expect(erElite("e4", "c0")).toBe(false);
   });
-  it("glas kræver kasko, og fravalg af kasko fjerner glas", () => {
+  it("udvidet bildækning kræver kasko og fjernes med kasko", () => {
     let v = new Set<DaekningKey>(["ansvar"]);
-    expect(skiftDaekning(v, "glas").besked).toBeTruthy();
+    expect(skiftDaekning(v, "udvidet").besked).toBeTruthy();
     v = skiftDaekning(v, "kasko").valgte;
-    v = skiftDaekning(v, "glas").valgte;
-    expect(v.has("glas")).toBe(true);
-    v = skiftDaekning(v, "delkasko").valgte;
-    expect([...v].sort()).toEqual(["ansvar", "delkasko"]);
+    v = skiftDaekning(v, "udvidet").valgte;
+    expect(v.has("udvidet")).toBe(true);
+    v = skiftDaekning(v, "kasko").valgte;
+    expect([...v]).toEqual(["ansvar"]);
+  });
+  it("udvidet bildækning = 1.140 + 468 × aldersfaktor", () => {
+    const p = beregnPris({ ...basis, alder: 22, valgte: new Set<DaekningKey>(["ansvar", "kasko", "udvidet"]) });
+    expect(p.linjer.find((l) => l.key === "udvidet")!.aar).toBeCloseTo(1140 + 468 * 1.4, 2);
   });
   it("ansvar kan ikke fravælges", () => {
     expect(skiftDaekning(new Set<DaekningKey>(["ansvar"]), "ansvar").valgte.has("ansvar")).toBe(true);

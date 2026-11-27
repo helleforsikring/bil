@@ -1,7 +1,7 @@
 import type { BilOpslag, VaerdiEstimat } from "./opslag";
 import { aargang } from "./opslag";
 import {
-  AFVIS_SKADER, ERFARING, KOERSEL, SELVRISIKO, SKADER, erElite, kr,
+  AFVIS_SKADER, ERFARING, GYLDIGE_DAEKNINGER, KOERSEL, SELVRISIKO, SKADER, erElite, kr,
   type DaekningKey, type Drivkraft, type ErfaringKey, type KoerselKey, type SelvrisikoKey, type SkaderKey,
 } from "./tarif";
 
@@ -130,7 +130,7 @@ export function opsummering(t: TrinKey, s: Svar): string | undefined {
     case "koersel":
       return `${KOERSEL.find((x) => x.key === s.koersel)?.label} · selvrisiko ${SELVRISIKO.find((x) => x.key === s.selvrisiko)?.label}`;
     case "daekninger":
-      return `${s.valgte.length} dækning${s.valgte.length === 1 ? "" : "er"}`;
+      return [s.valgte.includes("kasko") ? "Ansvar og kasko" : "Kun ansvar", s.valgte.includes("udvidet") && "Udvidet bildækning"].filter(Boolean).join(" · ");
   }
   return undefined;
 }
@@ -139,7 +139,12 @@ const LAGER = "helle-bil-beregning";
 export function hent(): Svar {
   try {
     const raw = sessionStorage.getItem(LAGER);
-    return raw ? { ...TOMT, ...JSON.parse(raw) } : TOMT;
+    if (!raw) return TOMT;
+    const s = { ...TOMT, ...JSON.parse(raw) } as Svar;
+    // Ryd gamle dækningsnøgler (fx delkasko/glas fra en tidligere version)
+    s.valgte = s.valgte.filter((k) => GYLDIGE_DAEKNINGER.has(k));
+    if (!s.valgte.includes("ansvar")) s.valgte.unshift("ansvar");
+    return s;
   } catch {
     return TOMT;
   }
